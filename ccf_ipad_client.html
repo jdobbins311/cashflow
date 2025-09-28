@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCF Trading System - iPad Client</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .button-primary {
+            background-color: #007AFF;
+            color: white;
+        }
+        .button-primary:hover {
+            background-color: #0056CC;
+        }
+        .button-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .button-secondary:hover {
+            background-color: #545b62;
+        }
+        .button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .log-container {
+            margin-top: 20px;
+        }
+        .log-text {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007AFF;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 CCF Trading System</h1>
+
+        <div id="status" class="status info">
+            Ready to check for trades
+        </div>
+
+        <button id="runButton" class="button button-primary" onclick="runCCF()">
+            🔍 Check for Trades
+        </button>
+
+        <button id="statusButton" class="button button-secondary" onclick="checkStatus()">
+            📊 System Status
+        </button>
+
+        <button id="logsButton" class="button button-secondary" onclick="showLogs()">
+            📋 View Logs
+        </button>
+
+        <div class="log-container">
+            <div id="logText" class="log-text">Click a button to see results...</div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration - Update these values for your setup
+        const API_URL = 'https://hondotx.pythonanywhere.com';  // Replace with your PythonAnywhere URL
+        const API_KEY = 'ccf-hondo-2025-secure-key';  // Replace with your API key
+
+        function setStatus(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+        }
+
+        function setLoading(buttonId, loading) {
+            const button = document.getElementById(buttonId);
+            if (loading) {
+                button.disabled = true;
+                button.innerHTML = '<span class="loading"></span> Processing...';
+            } else {
+                button.disabled = false;
+                // Reset button text
+                if (buttonId === 'runButton') {
+                    button.textContent = '🔍 Check for Trades';
+                } else if (buttonId === 'statusButton') {
+                    button.textContent = '📊 System Status';
+                } else if (buttonId === 'logsButton') {
+                    button.textContent = '📋 View Logs';
+                }
+            }
+        }
+
+        function makeAPIRequest(endpoint, method = 'GET', data = null) {
+            const url = `${API_URL}${endpoint}`;
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+
+            if (API_KEY) {
+                headers['X-API-Key'] = API_KEY;
+            }
+
+            const config = {
+                method: method,
+                headers: headers
+            };
+
+            if (data && method === 'POST') {
+                config.body = JSON.stringify(data);
+            }
+
+            return fetch(url, config)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                });
+        }
+
+        function runCCF() {
+            setStatus('🔄 Checking for trades...', 'info');
+            setLoading('runButton', true);
+
+            makeAPIRequest('/run', 'POST')
+                .then(result => {
+                    if (result.success) {
+                        const tradesFound = result.result?.trades_found || 0;
+                        setStatus(`✅ Found and processed ${tradesFound} trade(s)`, 'success');
+
+                        // Show log if available
+                        const logData = result.result?.log;
+                        if (logData) {
+                            document.getElementById('logText').textContent = logData;
+                        } else {
+                            document.getElementById('logText').textContent = 'Pipeline completed successfully';
+                        }
+                    } else {
+                        setStatus(`❌ Pipeline failed: ${result.error}`, 'error');
+                        document.getElementById('logText').textContent = `Error: ${result.error}`;
+                    }
+                })
+                .catch(error => {
+                    setStatus(`❌ Request failed: ${error.message}`, 'error');
+                    document.getElementById('logText').textContent = `Network Error: ${error.message}`;
+                })
+                .finally(() => {
+                    setLoading('runButton', false);
+                });
+        }
+
+        function checkStatus() {
+            setStatus('📊 Checking system status...', 'info');
+            setLoading('statusButton', true);
+
+            makeAPIRequest('/status')
+                .then(result => {
+                    let statusText = 'System Status:\n\n';
+                    statusText += `Initialized: ${result.initialized ? '✅ Yes' : '❌ No'}\n`;
+
+                    if (result.last_run_time) {
+                        statusText += `Last Run: ${new Date(result.last_run_time).toLocaleString()}\n`;
+                        if (result.last_run_result) {
+                            const trades = result.last_run_result.trades_found || 0;
+                            statusText += `Last Result: ${trades} trades found\n`;
+                        }
+                    } else {
+                        statusText += 'Last Run: Never\n';
+                    }
+
+                    setStatus('✅ Status retrieved', 'success');
+                    document.getElementById('logText').textContent = statusText;
+                })
+                .catch(error => {
+                    setStatus(`❌ Status check failed: ${error.message}`, 'error');
+                    document.getElementById('logText').textContent = `Error: ${error.message}`;
+                })
+                .finally(() => {
+                    setLoading('statusButton', false);
+                });
+        }
+
+        function showLogs() {
+            setStatus('📋 Fetching logs...', 'info');
+            setLoading('logsButton', true);
+
+            makeAPIRequest('/logs')
+                .then(result => {
+                    const logs = result.logs || 'No logs available';
+                    setStatus('✅ Logs retrieved', 'success');
+                    document.getElementById('logText').textContent = logs;
+                })
+                .catch(error => {
+                    setStatus(`❌ Log retrieval failed: ${error.message}`, 'error');
+                    document.getElementById('logText').textContent = `Error: ${error.message}`;
+                })
+                .finally(() => {
+                    setLoading('logsButton', false);
+                });
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setStatus('Ready to check for trades', 'info');
+        });
+    </script>
+</body>
+</html>
