@@ -167,12 +167,10 @@ def not_found(error):
 def internal_error(error):
     return jsonify({'error': 'Internal server error'}), 500
 
-if __name__ == '__main__':
-    # Initialize CCF runner on startup
-    if not init_ccf_runner():
-        logger.error("Failed to initialize CCF Runner. Exiting.")
-        sys.exit(1)
+# Initialize CCF runner when module is loaded (for WSGI)
+init_ccf_runner()
 
+if __name__ == '__main__':
     # Get port from environment or default to 5000
     port = int(os.getenv('PORT', 5000))
 
