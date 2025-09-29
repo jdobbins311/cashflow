@@ -34,6 +34,14 @@ from CCF_runner import CCFRunner
 
 app = Flask(__name__)
 
+# Simple CORS support for iPad client
+@app.after_request
+def after_request(response):
+    response.headers.add('Access-Control-Allow-Origin', '*')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-API-Key')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+    return response
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
